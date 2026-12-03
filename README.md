@@ -13,7 +13,7 @@ A free semantic layer and ontology for U.S. credit union Call Report (NCUA Form 
 
 The terms include Credit Union, Branch, ATM Location, Trade Name, Call Report Account, CUSO Investment, Investment Securities By Type, Derivatives Outstanding, Risk Based Capital Weight and Unfunded Commitment.
 
-It also has certified definitions for common measures, among them Current Charter Number, Branch Count, CUSO Investments, Efficiency Ratio, Loan-to-Share Ratio, Net Worth Ratio, Return on Assets and Total Cash.
+It also has certified definitions for common measures, among them Current Charter Number, Branch Count, CUSO Investments, Delinquency Rate, Efficiency Ratio, Loan-to-Share Ratio, Net Worth Ratio, Return on Assets and Total Cash.
 
 ## Files
 

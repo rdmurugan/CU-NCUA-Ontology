@@ -354,7 +354,7 @@ datasets:
       data: '{"entity":"sql_attribute","id":"22f107ca-5f72-4c6e-8d72-8959a0dd82ab","ossie_expression":"b.cu_number","sql":"SELECT
         b.cu_number, b.cycle_date, COUNT(*) AS \"Branch Count\" FROM ncua.branches
         b WHERE b.site_type_name = ''Branch Office'' OR b.main_office = ''Yes'' GROUP
-        BY b.cu_number, b.cycle_date","sql_column_is":["df2d086c-3355-4048-b2e2-4c1f0d957dc4","d5ecf7e1-3b88-4db5-9b4e-f58871bea1ab","6cd4710e-0e1d-449e-93fa-877fe4ebc407","fa247649-db05-4855-8a13-a1c2c49e54ec"],"sql_source":"manual","term_id":"86321192-faaf-4300-a4af-ecbdcdf5b1db"}'
+        BY b.cu_number, b.cycle_date","sql_column_is":["d5ecf7e1-3b88-4db5-9b4e-f58871bea1ab","fa247649-db05-4855-8a13-a1c2c49e54ec","df2d086c-3355-4048-b2e2-4c1f0d957dc4","6cd4710e-0e1d-449e-93fa-877fe4ebc407"],"sql_source":"manual","term_id":"86321192-faaf-4300-a4af-ecbdcdf5b1db"}'
     description: 'Number of offices of a credit union for a cycle date, as NCUA counts
       them: every Branch Office plus the main office (main_office = ''Yes''). A Corporate
       Office that is not the main office is an operations site and is not counted.
@@ -5699,7 +5699,7 @@ datasets:
     - vendor_name: NVIDIA_AUTO_ONTOLOGY
       data: '{"entity":"sql_attribute","id":"7d6e92ea-51a5-4cc4-9a78-8aa7adfd17ac","ossie_expression":"f.cu_number","sql":"SELECT
         f.cu_number, f.cu_name, f.cycle_date FROM ncua.foicu f WHERE f.cycle_date
-        = (SELECT MAX(cycle_date) FROM ncua.foicu)","sql_column_is":["00eda994-03e1-4405-99bc-9c58519fe6e2","71216fda-26d2-4883-a365-f35cd6701dea","7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"],"sql_source":"manual","term_id":"ef2448ba-ad4b-45d1-abd5-9623d491a7f0"}'
+        = (SELECT MAX(cycle_date) FROM ncua.foicu)","sql_column_is":["00eda994-03e1-4405-99bc-9c58519fe6e2","7ab489c5-76f0-42c2-bff5-1a99f64e5e7e","71216fda-26d2-4883-a365-f35cd6701dea"],"sql_source":"manual","term_id":"ef2448ba-ad4b-45d1-abd5-9623d491a7f0"}'
     description: 'NCUA gives a credit union a new charter number (cu_number) after
       some mergers and conversions, and the old number stops filing, so one name can
       hold several cu_number values over the years. For a question about a credit
@@ -7197,6 +7197,21 @@ datasets:
     datatype: Integer
     description: Dollar amount of loans and leases that are two or more months delinquent,
       summed across loan categories. (NCUA account 041B)
+  - name: delinquency_rate
+    expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: 100.0 * s.acct_041b / NULLIF(s.acct_025b, 0)
+    custom_extensions:
+    - vendor_name: NVIDIA_AUTO_ONTOLOGY
+      data: '{"entity":"sql_attribute","id":"296afae4-f48a-4b42-a3b5-f3701d90c49e","ossie_expression":"100.0
+        * s.acct_041b / NULLIF(s.acct_025b, 0)","sql":"SELECT 100.0 * s.acct_041b
+        / NULLIF(s.acct_025b, 0) AS \"Delinquency Rate\" FROM ncua.fs220 s","sql_column_is":["a878387b-d66a-4d4a-99f3-afc81c1c5603","50279b6d-5644-4afe-96b1-fcb64eb4798a"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
+    description: 'Delinquent loans as a percent of total loans, as NCUA defines it:
+      loans two or more months delinquent (NCUA account 041B) divided by total loans
+      and leases (025B), times 100. Loans 1 to 2 months late (020B) are not delinquent
+      here. Use 041B as filed: the age bands 021B to 023B do not add up to it. For
+      an industry rate, sum 041B and 025B over all credit unions first, then divide.'
   - name: efficiency_ratio
     expression:
       dialects:
@@ -7209,7 +7224,7 @@ datasets:
         * s.acct_671 / NULLIF(a.acct_115 - a.acct_350 + a.acct_117, 0)","sql":"SELECT
         100.0 * s.acct_671 / NULLIF(a.acct_115 - a.acct_350 + a.acct_117, 0) AS \"Efficiency
         Ratio\" FROM ncua.fs220 s JOIN ncua.fs220a a ON a.cu_number = s.cu_number
-        AND a.cycle_date = s.cycle_date","sql_column_is":["f99eac2c-a0cb-4ddc-8a52-defb4635cd54","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","9913e4c4-75ef-487a-9454-e428eed75e0e","aad9884a-32d0-4325-bc32-1d38032d7b77","b11cf6ea-0344-48e8-8b3c-02ca24707f11","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","b848ae02-ad1e-4d91-b7af-187e55577c2f","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
+        AND a.cycle_date = s.cycle_date","sql_column_is":["aad9884a-32d0-4325-bc32-1d38032d7b77","b11cf6ea-0344-48e8-8b3c-02ca24707f11","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","b848ae02-ad1e-4d91-b7af-187e55577c2f","9913e4c4-75ef-487a-9454-e428eed75e0e","f99eac2c-a0cb-4ddc-8a52-defb4635cd54"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
     description: 'Non-interest expense as a percent of net interest income plus non-interest
       income: total non-interest expense (NCUA account 671) divided by total interest
       income (115) minus total interest expense (350) plus total non-interest income
@@ -7239,7 +7254,7 @@ datasets:
         * a.acct_661a * (12.0 / EXTRACT(MONTH FROM a.cycle_date)) / NULLIF(s.acct_010,
         0)","sql":"SELECT 100.0 * a.acct_661a * (12.0 / EXTRACT(MONTH FROM a.cycle_date))
         / NULLIF(s.acct_010, 0) AS \"Return on Assets\" FROM ncua.fs220 s JOIN ncua.fs220a
-        a ON a.cu_number = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["138268fa-afeb-41f6-beca-0f7cd1b41804","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","aad9884a-32d0-4325-bc32-1d38032d7b77","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","51d1c216-00e1-4640-a03e-74a1af7feea8","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
+        a ON a.cu_number = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["51d1c216-00e1-4640-a03e-74a1af7feea8","aad9884a-32d0-4325-bc32-1d38032d7b77","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","138268fa-afeb-41f6-beca-0f7cd1b41804"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
     description: 'Annualized net income as a percent of total assets (ROA): year-to-date
       net income (NCUA account 661A) scaled to a full year by 12 over the month of
       the cycle date, divided by total assets (010), times 100.'
@@ -34632,7 +34647,7 @@ custom_extensions:
     are not offices and never count.","id":"22f107ca-5f72-4c6e-8d72-8959a0dd82ab","name":"Branch
     Count","sql":"SELECT b.cu_number, b.cycle_date, COUNT(*) AS \"Branch Count\" FROM
     ncua.branches b WHERE b.site_type_name = ''Branch Office'' OR b.main_office =
-    ''Yes'' GROUP BY b.cu_number, b.cycle_date","sql_column_is":["df2d086c-3355-4048-b2e2-4c1f0d957dc4","d5ecf7e1-3b88-4db5-9b4e-f58871bea1ab","6cd4710e-0e1d-449e-93fa-877fe4ebc407","fa247649-db05-4855-8a13-a1c2c49e54ec"],"term_id":"86321192-faaf-4300-a4af-ecbdcdf5b1db"},{"description":"NCUA
+    ''Yes'' GROUP BY b.cu_number, b.cycle_date","sql_column_is":["d5ecf7e1-3b88-4db5-9b4e-f58871bea1ab","fa247649-db05-4855-8a13-a1c2c49e54ec","df2d086c-3355-4048-b2e2-4c1f0d957dc4","6cd4710e-0e1d-449e-93fa-877fe4ebc407"],"term_id":"86321192-faaf-4300-a4af-ecbdcdf5b1db"},{"description":"NCUA
     gives a credit union a new charter number (cu_number) after some mergers and conversions,
     and the old number stops filing, so one name can hold several cu_number values
     over the years. For a question about a credit union now, use the cu_number listed
@@ -34641,19 +34656,26 @@ custom_extensions:
     to a retired charter, so check any cu_number from ncua.trade_names against this
     list.","id":"7d6e92ea-51a5-4cc4-9a78-8aa7adfd17ac","name":"Current Charter Number","sql":"SELECT
     f.cu_number, f.cu_name, f.cycle_date FROM ncua.foicu f WHERE f.cycle_date = (SELECT
-    MAX(cycle_date) FROM ncua.foicu)","sql_column_is":["00eda994-03e1-4405-99bc-9c58519fe6e2","71216fda-26d2-4883-a365-f35cd6701dea","7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"],"term_id":"ef2448ba-ad4b-45d1-abd5-9623d491a7f0"},{"description":"Total
+    MAX(cycle_date) FROM ncua.foicu)","sql_column_is":["00eda994-03e1-4405-99bc-9c58519fe6e2","7ab489c5-76f0-42c2-bff5-1a99f64e5e7e","71216fda-26d2-4883-a365-f35cd6701dea"],"term_id":"ef2448ba-ad4b-45d1-abd5-9623d491a7f0"},{"description":"Total
     value of a credit union''s investments in credit union service organizations (CUSOs),
     in dollars: NCUA account 851 in schedule FS220G, filed every cycle. The per-CUSO
     roster ncua.cuso_holdings stopped in 2016-06, so never sum it for this total.","id":"a181e323-435c-4d63-b762-23d51b94fead","name":"CUSO
     Investments","sql":"SELECT g.acct_851 AS \"CUSO Investments\" FROM ncua.fs220g
-    g","sql_column_is":["2417583a-e4fc-44e0-9628-8251646d8b69"],"term_id":"f33b00a8-4172-4353-a931-81c0bbcd0a15"},{"description":"Non-interest
+    g","sql_column_is":["2417583a-e4fc-44e0-9628-8251646d8b69"],"term_id":"f33b00a8-4172-4353-a931-81c0bbcd0a15"},{"description":"Delinquent
+    loans as a percent of total loans, as NCUA defines it: loans two or more months
+    delinquent (NCUA account 041B) divided by total loans and leases (025B), times
+    100. Loans 1 to 2 months late (020B) are not delinquent here. Use 041B as filed:
+    the age bands 021B to 023B do not add up to it. For an industry rate, sum 041B
+    and 025B over all credit unions first, then divide.","id":"296afae4-f48a-4b42-a3b5-f3701d90c49e","name":"Delinquency
+    Rate","sql":"SELECT 100.0 * s.acct_041b / NULLIF(s.acct_025b, 0) AS \"Delinquency
+    Rate\" FROM ncua.fs220 s","sql_column_is":["a878387b-d66a-4d4a-99f3-afc81c1c5603","50279b6d-5644-4afe-96b1-fcb64eb4798a"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Non-interest
     expense as a percent of net interest income plus non-interest income: total non-interest
     expense (NCUA account 671) divided by total interest income (115) minus total
     interest expense (350) plus total non-interest income (117), times 100. Lower
     is more efficient. Both parts are year-to-date, so no annualizing.","id":"11b90e4c-a5ab-4e2a-8d6b-d21d58697537","name":"Efficiency
     Ratio","sql":"SELECT 100.0 * s.acct_671 / NULLIF(a.acct_115 - a.acct_350 + a.acct_117,
     0) AS \"Efficiency Ratio\" FROM ncua.fs220 s JOIN ncua.fs220a a ON a.cu_number
-    = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["f99eac2c-a0cb-4ddc-8a52-defb4635cd54","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","9913e4c4-75ef-487a-9454-e428eed75e0e","aad9884a-32d0-4325-bc32-1d38032d7b77","b11cf6ea-0344-48e8-8b3c-02ca24707f11","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","b848ae02-ad1e-4d91-b7af-187e55577c2f","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Total
+    = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["aad9884a-32d0-4325-bc32-1d38032d7b77","b11cf6ea-0344-48e8-8b3c-02ca24707f11","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","b848ae02-ad1e-4d91-b7af-187e55577c2f","9913e4c4-75ef-487a-9454-e428eed75e0e","f99eac2c-a0cb-4ddc-8a52-defb4635cd54"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Total
     loans and leases (NCUA account 025B) as a percent of total shares and deposits
     (018), times 100. Also called the loan-to-deposit ratio.","id":"2850b209-fa74-4ad8-9de2-a3463887738f","name":"Loan-to-Share
     Ratio","sql":"SELECT 100.0 * s.acct_025b / NULLIF(s.acct_018, 0) AS \"Loan-to-Share
@@ -34668,7 +34690,7 @@ custom_extensions:
     total assets (010), times 100.","id":"a809db6c-fa41-4aad-86cd-9b8f02fb645c","name":"Return
     on Assets","sql":"SELECT 100.0 * a.acct_661a * (12.0 / EXTRACT(MONTH FROM a.cycle_date))
     / NULLIF(s.acct_010, 0) AS \"Return on Assets\" FROM ncua.fs220 s JOIN ncua.fs220a
-    a ON a.cu_number = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["138268fa-afeb-41f6-beca-0f7cd1b41804","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","aad9884a-32d0-4325-bc32-1d38032d7b77","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","51d1c216-00e1-4640-a03e-74a1af7feea8","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Total
+    a ON a.cu_number = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["51d1c216-00e1-4640-a03e-74a1af7feea8","aad9884a-32d0-4325-bc32-1d38032d7b77","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","138268fa-afeb-41f6-beca-0f7cd1b41804"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Total
     cash of a credit union, in dollars: cash on hand (NCUA account 730A) plus total
     cash on deposit (730B). 730B already holds the deposits at corporate credit unions
     (730B1), at other financial institutions (730B2) and at the Federal Reserve Bank
