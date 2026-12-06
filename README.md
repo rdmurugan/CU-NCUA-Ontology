@@ -15,6 +15,12 @@ The terms include Credit Union, Branch, ATM Location, Trade Name, Call Report Ac
 
 It also has certified definitions for common measures, among them Current Charter Number, Branch Count, CUSO Investments, Delinquency Rate, Efficiency Ratio, Loan-to-Share Ratio, Net Worth Ratio, Return on Assets and Total Cash.
 
+Three definitions cover CECL (current expected credit losses):
+
+- **Allowance for Credit Losses on Loans** adds the pre-CECL allowance and the CECL allowance. A credit union files one or the other.
+- **Credit Loss Expense** adds the pre-CECL provision and the CECL credit loss expense, year to date. Some credit unions file both in their adoption year.
+- **Adopted CECL** reads the adoption flag. NCUA names it an early-adoption indicator, but from 2023 every adopter files 1.
+
 ## Files
 
 | File | Format |

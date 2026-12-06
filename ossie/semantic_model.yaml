@@ -354,7 +354,7 @@ datasets:
       data: '{"entity":"sql_attribute","id":"22f107ca-5f72-4c6e-8d72-8959a0dd82ab","ossie_expression":"b.cu_number","sql":"SELECT
         b.cu_number, b.cycle_date, COUNT(*) AS \"Branch Count\" FROM ncua.branches
         b WHERE b.site_type_name = ''Branch Office'' OR b.main_office = ''Yes'' GROUP
-        BY b.cu_number, b.cycle_date","sql_column_is":["d5ecf7e1-3b88-4db5-9b4e-f58871bea1ab","fa247649-db05-4855-8a13-a1c2c49e54ec","df2d086c-3355-4048-b2e2-4c1f0d957dc4","6cd4710e-0e1d-449e-93fa-877fe4ebc407"],"sql_source":"manual","term_id":"86321192-faaf-4300-a4af-ecbdcdf5b1db"}'
+        BY b.cu_number, b.cycle_date","sql_column_is":["d5ecf7e1-3b88-4db5-9b4e-f58871bea1ab","df2d086c-3355-4048-b2e2-4c1f0d957dc4","6cd4710e-0e1d-449e-93fa-877fe4ebc407","fa247649-db05-4855-8a13-a1c2c49e54ec"],"sql_source":"manual","term_id":"86321192-faaf-4300-a4af-ecbdcdf5b1db"}'
     description: 'Number of offices of a credit union for a cycle date, as NCUA counts
       them: every Branch Office plus the main office (main_office = ''Yes''). A Corporate
       Office that is not the main office is an operations site and is not counted.
@@ -7197,6 +7197,39 @@ datasets:
     datatype: Integer
     description: Dollar amount of loans and leases that are two or more months delinquent,
       summed across loan categories. (NCUA account 041B)
+  - name: allowance_for_credit_losses_on_loans
+    expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: COALESCE(s.acct_719, 0) + COALESCE(n.acct_as0048, 0)
+    custom_extensions:
+    - vendor_name: NVIDIA_AUTO_ONTOLOGY
+      data: '{"entity":"sql_attribute","id":"e2856b59-b7f6-49ad-b7d1-a7e46f81a3a0","ossie_expression":"COALESCE(s.acct_719,
+        0) + COALESCE(n.acct_as0048, 0)","sql":"SELECT COALESCE(s.acct_719, 0) + COALESCE(n.acct_as0048,
+        0) AS \"Allowance for Credit Losses on Loans\" FROM ncua.fs220 s LEFT JOIN
+        ncua.fs220n n ON n.cu_number = s.cu_number AND n.cycle_date = s.cycle_date","sql_column_is":["b1f843f6-38ef-4394-babe-f09d9e50346f","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","aad9884a-32d0-4325-bc32-1d38032d7b77","ac08eff0-c238-4b05-8f23-a115fd54cd88","38cc87e6-0027-451e-96c5-0840ba1996e9","58835a4d-5b86-4308-98cd-72150bf3f383"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
+    description: 'Reserve a credit union holds against loan losses, in dollars: the
+      pre-CECL allowance (NCUA account 719) plus the CECL allowance on loans and leases
+      (AS0048). Since 2023 most credit unions file AS0048; those not on CECL, mostly
+      under $10 million in assets, still file 719. No filing holds both, so always
+      add the two, for one credit union or the industry.'
+  - name: credit_loss_expense
+    expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: COALESCE(s.acct_300, 0) + COALESCE(n.acct_is0017, 0)
+    custom_extensions:
+    - vendor_name: NVIDIA_AUTO_ONTOLOGY
+      data: '{"entity":"sql_attribute","id":"eb906880-6b10-4195-8fd3-7f49f251cd25","ossie_expression":"COALESCE(s.acct_300,
+        0) + COALESCE(n.acct_is0017, 0)","sql":"SELECT COALESCE(s.acct_300, 0) + COALESCE(n.acct_is0017,
+        0) AS \"Credit Loss Expense\" FROM ncua.fs220 s LEFT JOIN ncua.fs220n n ON
+        n.cu_number = s.cu_number AND n.cycle_date = s.cycle_date","sql_column_is":["3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","aad9884a-32d0-4325-bc32-1d38032d7b77","ac08eff0-c238-4b05-8f23-a115fd54cd88","7ed30baf-afee-4f37-b536-8648a9b227c5","58835a4d-5b86-4308-98cd-72150bf3f383","78e21d5e-e6db-4b5f-8913-8ae684e82de3"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
+    description: 'Year-to-date expense for expected or incurred credit losses, in
+      dollars, also called the provision for loan losses: the pre-CECL provision (NCUA
+      account 300) plus the CECL total credit loss expense (IS0017). Most credit unions
+      moved to IS0017 in 2023, some file both in their adoption year, and the unused
+      line is zero, so always add the two. Annualize by 12 over the month of the cycle
+      date for a yearly rate.'
   - name: delinquency_rate
     expression:
       dialects:
@@ -7206,7 +7239,7 @@ datasets:
     - vendor_name: NVIDIA_AUTO_ONTOLOGY
       data: '{"entity":"sql_attribute","id":"296afae4-f48a-4b42-a3b5-f3701d90c49e","ossie_expression":"100.0
         * s.acct_041b / NULLIF(s.acct_025b, 0)","sql":"SELECT 100.0 * s.acct_041b
-        / NULLIF(s.acct_025b, 0) AS \"Delinquency Rate\" FROM ncua.fs220 s","sql_column_is":["a878387b-d66a-4d4a-99f3-afc81c1c5603","50279b6d-5644-4afe-96b1-fcb64eb4798a"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
+        / NULLIF(s.acct_025b, 0) AS \"Delinquency Rate\" FROM ncua.fs220 s","sql_column_is":["50279b6d-5644-4afe-96b1-fcb64eb4798a","a878387b-d66a-4d4a-99f3-afc81c1c5603"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
     description: 'Delinquent loans as a percent of total loans, as NCUA defines it:
       loans two or more months delinquent (NCUA account 041B) divided by total loans
       and leases (025B), times 100. Loans 1 to 2 months late (020B) are not delinquent
@@ -7224,7 +7257,7 @@ datasets:
         * s.acct_671 / NULLIF(a.acct_115 - a.acct_350 + a.acct_117, 0)","sql":"SELECT
         100.0 * s.acct_671 / NULLIF(a.acct_115 - a.acct_350 + a.acct_117, 0) AS \"Efficiency
         Ratio\" FROM ncua.fs220 s JOIN ncua.fs220a a ON a.cu_number = s.cu_number
-        AND a.cycle_date = s.cycle_date","sql_column_is":["aad9884a-32d0-4325-bc32-1d38032d7b77","b11cf6ea-0344-48e8-8b3c-02ca24707f11","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","b848ae02-ad1e-4d91-b7af-187e55577c2f","9913e4c4-75ef-487a-9454-e428eed75e0e","f99eac2c-a0cb-4ddc-8a52-defb4635cd54"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
+        AND a.cycle_date = s.cycle_date","sql_column_is":["4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","b11cf6ea-0344-48e8-8b3c-02ca24707f11","aad9884a-32d0-4325-bc32-1d38032d7b77","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","9913e4c4-75ef-487a-9454-e428eed75e0e","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","f99eac2c-a0cb-4ddc-8a52-defb4635cd54","b848ae02-ad1e-4d91-b7af-187e55577c2f"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
     description: 'Non-interest expense as a percent of net interest income plus non-interest
       income: total non-interest expense (NCUA account 671) divided by total interest
       income (115) minus total interest expense (350) plus total non-interest income
@@ -7239,7 +7272,7 @@ datasets:
     - vendor_name: NVIDIA_AUTO_ONTOLOGY
       data: '{"entity":"sql_attribute","id":"2850b209-fa74-4ad8-9de2-a3463887738f","ossie_expression":"100.0
         * s.acct_025b / NULLIF(s.acct_018, 0)","sql":"SELECT 100.0 * s.acct_025b /
-        NULLIF(s.acct_018, 0) AS \"Loan-to-Share Ratio\" FROM ncua.fs220 s","sql_column_is":["42cda8f8-1c12-4578-9bf3-622ca758ce1e","50279b6d-5644-4afe-96b1-fcb64eb4798a"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
+        NULLIF(s.acct_018, 0) AS \"Loan-to-Share Ratio\" FROM ncua.fs220 s","sql_column_is":["50279b6d-5644-4afe-96b1-fcb64eb4798a","42cda8f8-1c12-4578-9bf3-622ca758ce1e"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
     description: Total loans and leases (NCUA account 025B) as a percent of total
       shares and deposits (018), times 100. Also called the loan-to-deposit ratio.
   - name: return_on_assets
@@ -7254,7 +7287,7 @@ datasets:
         * a.acct_661a * (12.0 / EXTRACT(MONTH FROM a.cycle_date)) / NULLIF(s.acct_010,
         0)","sql":"SELECT 100.0 * a.acct_661a * (12.0 / EXTRACT(MONTH FROM a.cycle_date))
         / NULLIF(s.acct_010, 0) AS \"Return on Assets\" FROM ncua.fs220 s JOIN ncua.fs220a
-        a ON a.cu_number = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["51d1c216-00e1-4640-a03e-74a1af7feea8","aad9884a-32d0-4325-bc32-1d38032d7b77","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","138268fa-afeb-41f6-beca-0f7cd1b41804"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
+        a ON a.cu_number = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["138268fa-afeb-41f6-beca-0f7cd1b41804","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","aad9884a-32d0-4325-bc32-1d38032d7b77","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","51d1c216-00e1-4640-a03e-74a1af7feea8"],"sql_source":"manual","term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"}'
     description: 'Annualized net income as a percent of total assets (ROA): year-to-date
       net income (NCUA account 661A) scaled to a full year by 12 over the month of
       the cycle date, divided by total assets (010), times 100.'
@@ -8126,6 +8159,21 @@ datasets:
     datatype: Integer
     description: Dollar amount of equity securities with a remaining maturity above
       three years and up to five years (NCUA account AS0052).
+  - name: adopted_cecl
+    expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: n.cu_number
+    custom_extensions:
+    - vendor_name: NVIDIA_AUTO_ONTOLOGY
+      data: '{"entity":"sql_attribute","id":"96efaea2-ede2-459e-b9d2-96cc51f057c4","ossie_expression":"n.cu_number","sql":"SELECT
+        n.cu_number, n.cycle_date, n.acct_as0010 = 1 AS \"Adopted CECL\" FROM ncua.fs220n
+        n","sql_column_is":["08978e91-908a-436a-a68d-5a8de9945412","58835a4d-5b86-4308-98cd-72150bf3f383","ac08eff0-c238-4b05-8f23-a115fd54cd88"],"sql_source":"manual","term_id":"fdb42a59-e4a2-4ac4-9306-e43b9b18a480"}'
+    description: 'Whether a credit union has adopted CECL (ASC 326, current expected
+      credit losses): NCUA account AS0010 equals 1. NCUA names the line an early-adoption
+      indicator, yet from 2023 every adopter files 1 and every other credit union
+      0. Credit unions under $10 million in assets need not adopt. Schedule FS220N
+      starts in 2019-03.'
   - name: cu_number
     expression:
       dialects:
@@ -22585,7 +22633,7 @@ datasets:
     - vendor_name: NVIDIA_AUTO_ONTOLOGY
       data: '{"entity":"sql_attribute","id":"91be43f5-5343-4062-8342-7ea82f66e1c5","ossie_expression":"a.acct_730a
         + a.acct_730b","sql":"SELECT a.acct_730a + a.acct_730b AS \"Total Cash\" FROM
-        ncua.fs220a a","sql_column_is":["1f8e8dee-9191-4d3f-a69e-537a6a4adbd8","bdc5a6db-8c51-457d-bc60-8798df38c825"],"sql_source":"manual","term_id":"2311e59c-f0f3-4c8b-9d7d-c40860664558"}'
+        ncua.fs220a a","sql_column_is":["bdc5a6db-8c51-457d-bc60-8798df38c825","1f8e8dee-9191-4d3f-a69e-537a6a4adbd8"],"sql_source":"manual","term_id":"2311e59c-f0f3-4c8b-9d7d-c40860664558"}'
     description: 'Total cash of a credit union, in dollars: cash on hand (NCUA account
       730A) plus total cash on deposit (730B). 730B already holds the deposits at
       corporate credit unions (730B1), at other financial institutions (730B2) and
@@ -25676,9 +25724,11 @@ custom_extensions:
     charter, use the most recent Census statistics for the area. If the credit union
     has an employment-based membership, use the most recent total employment figures
     for the company(s) and an estimate of the number of family members. (NCUA account
-    084)","id":"bc7c3e36-cff4-4fd7-8654-8933f2334625","is_nullable":true,"is_unique":false,"name":"acct_084","sample_values":[5000,2000,2500,6000,3000],"type":"BIGINT"},{"description":"Provision
-    for Loan & Lease Losses. Expense recorded in order to maintain the allowance for
-    loan losses account. (NCUA account 300)","id":"7ed30baf-afee-4f37-b536-8648a9b227c5","is_nullable":true,"is_unique":false,"name":"acct_300","sample_values":[0,15000,3000,10000,20000],"type":"BIGINT"},{"description":"Interest
+    084)","id":"bc7c3e36-cff4-4fd7-8654-8933f2334625","is_nullable":true,"is_unique":false,"name":"acct_084","sample_values":[5000,2000,2500,6000,3000],"type":"BIGINT"},{"description":"Pre-CECL
+    provision, year to date. CECL filers use fs220n.acct_is0017; some file both in
+    the adoption year. Loss expense is acct_300 + acct_is0017. Provision for Loan
+    & Lease Losses. Expense recorded in order to maintain the allowance for loan losses
+    account. (NCUA account 300)","id":"7ed30baf-afee-4f37-b536-8648a9b227c5","is_nullable":true,"is_unique":false,"name":"acct_300","sample_values":[0,15000,3000,10000,20000],"type":"BIGINT"},{"description":"Interest
     on Borrowed Money. Interest cost for borrowed money from all sources including
     certificates of indebtedness. (NCUA account 340)","id":"0f2be90d-9c3c-484c-a734-a6b0c45af584","is_nullable":true,"is_unique":false,"name":"acct_340","sample_values":[0,1,18,3,4],"type":"BIGINT"},{"description":"Dividends
     on Shares (Includes dividends earned during current period). Dividend expenses
@@ -25760,10 +25810,11 @@ custom_extensions:
     of Real Estate Loans included in line 12 of page 14 also reported as business
     loans and participation interests qualifying for RBNW on line 9 of page 16. (NCUA
     account 718) Non-zero values filed from 2011-09-30 to 2021-12-31 only; other loaded
-    cycles hold zero or nothing.","id":"02908ba0-cd05-4155-942f-6def69f105b9","is_nullable":true,"is_unique":false,"name":"acct_718","sample_values":[0,1517084,5766807,45484118,287775],"type":"BIGINT"},{"description":"Less:
-    Allowance for Loan & Lease Losses. Allowance for Loan Losses. Amount set aside
-    to absorb possible losses on loans (excludes the regular reserve). (NCUA account
-    719)","id":"38cc87e6-0027-451e-96c5-0840ba1996e9","is_nullable":true,"is_unique":true,"name":"acct_719","sample_values":[0,14817,20000,50000,1000],"type":"BIGINT"},{"description":"Amount
+    cycles hold zero or nothing.","id":"02908ba0-cd05-4155-942f-6def69f105b9","is_nullable":true,"is_unique":false,"name":"acct_718","sample_values":[0,1517084,5766807,45484118,287775],"type":"BIGINT"},{"description":"Pre-CECL
+    loan reserve, kept by credit unions not on CECL. CECL filers use fs220n.acct_as0048
+    instead; the loan reserve is acct_719 + acct_as0048. Less: Allowance for Loan
+    & Lease Losses. Allowance for Loan Losses. Amount set aside to absorb possible
+    losses on loans (excludes the regular reserve). (NCUA account 719)","id":"38cc87e6-0027-451e-96c5-0840ba1996e9","is_nullable":true,"is_unique":true,"name":"acct_719","sample_values":[0,14817,20000,50000,1000],"type":"BIGINT"},{"description":"Amount
     of Closed-End Fixed Rate Loans Granted Year-to-Date. Report loans that are not
     lines-of-credit and have a set interest rate until maturity. Typically this would
     include second trust loans. (NCUA account 722) Non-zero values filed from 2011-09-30
@@ -32517,15 +32568,18 @@ custom_extensions:
     (NCUA account AS0001) Non-zero values filed from 2019-03-31 to 2021-12-31 only;
     other loaded cycles hold zero or nothing.","id":"09f46868-6586-4fe4-a1e0-3dac44f411aa","is_nullable":true,"is_unique":false,"name":"acct_as0001","sample_values":[0,248000,1000000,200000,9000000],"type":"BIGINT"},{"description":"Cash
     on Deposit in the Federal Reserve Bank (NCUA account AS0003) Non-zero values filed
-    from 2019-03-31 to 2026-06-30 only; other loaded cycles hold zero or nothing.","id":"be879f8c-2dab-4ca0-aea9-0191f99cedf9","is_nullable":true,"is_unique":false,"name":"acct_as0003","sample_values":[0,415068,53698028,14925808,230323546],"type":"BIGINT"},{"description":"(CECL)
-    indicator for early adoption of CECL (NCUA account AS0010) Non-zero values filed
-    from 2019-03-31 to 2026-06-30 only; other loaded cycles hold zero or nothing.","id":"08978e91-908a-436a-a68d-5a8de9945412","is_nullable":true,"is_unique":false,"name":"acct_as0010","sample_values":[0,1],"type":"BIGINT"},{"description":"(CECL)
+    from 2019-03-31 to 2026-06-30 only; other loaded cycles hold zero or nothing.","id":"be879f8c-2dab-4ca0-aea9-0191f99cedf9","is_nullable":true,"is_unique":false,"name":"acct_as0003","sample_values":[0,415068,53698028,14925808,230323546],"type":"BIGINT"},{"description":"Adoption
+    flag despite its name: from 2023, 1 for every credit union that has adopted CECL
+    and 0 for every other. (CECL) indicator for early adoption of CECL (NCUA account
+    AS0010) Non-zero values filed from 2019-03-31 to 2026-06-30 only; other loaded
+    cycles hold zero or nothing.","id":"08978e91-908a-436a-a68d-5a8de9945412","is_nullable":true,"is_unique":false,"name":"acct_as0010","sample_values":[0,1],"type":"BIGINT"},{"description":"(CECL)
     Allowance for Credit Losses on Held-To-Maturity Debt Securities (NCUA account
     AS0041) Non-zero values filed from 2020-06-30 to 2026-06-30 only; other loaded
-    cycles hold zero or nothing.","id":"b51da14c-444b-4426-a74f-601c1bc1244b","is_nullable":true,"is_unique":false,"name":"acct_as0041","sample_values":[0],"type":"BIGINT"},{"description":"(CECL)
-    Allowance for Credit Losses on Loans and Leases (NCUA account AS0048) Non-zero
-    values filed from 2019-03-31 to 2026-06-30 only; other loaded cycles hold zero
-    or nothing.","id":"b1f843f6-38ef-4394-babe-f09d9e50346f","is_nullable":true,"is_unique":false,"name":"acct_as0048","sample_values":[0,1049439],"type":"BIGINT"},{"description":"Equity
+    cycles hold zero or nothing.","id":"b51da14c-444b-4426-a74f-601c1bc1244b","is_nullable":true,"is_unique":false,"name":"acct_as0041","sample_values":[0],"type":"BIGINT"},{"description":"CECL
+    loan reserve. Credit unions not on CECL file fs220.acct_719 instead, never both;
+    the loan reserve is acct_719 + acct_as0048. (CECL) Allowance for Credit Losses
+    on Loans and Leases (NCUA account AS0048) Non-zero values filed from 2019-03-31
+    to 2026-06-30 only; other loaded cycles hold zero or nothing.","id":"b1f843f6-38ef-4394-babe-f09d9e50346f","is_nullable":true,"is_unique":false,"name":"acct_as0048","sample_values":[0,1049439],"type":"BIGINT"},{"description":"Equity
     Securities <=1 Year (NCUA account AS0050) Non-zero values filed from 2019-03-31
     to 2026-06-30 only; other loaded cycles hold zero or nothing.","id":"ada7d02f-ab81-4563-93a0-e8ad08f1c4f2","is_nullable":true,"is_unique":false,"name":"acct_as0050","sample_values":[0,38668,9765545,1440939,5465123],"type":"BIGINT"},{"description":"Equity
     Securities >1 and <=3 Years (NCUA account AS0051) Non-zero values filed from 2019-03-31
@@ -32592,9 +32646,11 @@ custom_extensions:
     or nothing.","id":"3fbfe9e1-0dc3-4c67-804f-949e33562e42","is_nullable":true,"is_unique":false,"name":"acct_is0013","sample_values":[0],"type":"BIGINT"},{"description":"(CECL)
     Off-Balance Sheet Credit Exposure Credit Loss Expense (NCUA account IS0016) Non-zero
     values filed from 2020-12-31 to 2026-06-30 only; other loaded cycles hold zero
-    or nothing.","id":"5db77442-ebec-4958-a4ae-3a7531a506a7","is_nullable":true,"is_unique":false,"name":"acct_is0016","sample_values":[0],"type":"BIGINT"},{"description":"(CECL)
-    Total Credit Loss Expense ? (NCUA account IS0017) Non-zero values filed from 2019-03-31
-    to 2026-06-30 only; other loaded cycles hold zero or nothing.","id":"78e21d5e-e6db-4b5f-8913-8ae684e82de3","is_nullable":true,"is_unique":false,"name":"acct_is0017","sample_values":[0,36003],"type":"BIGINT"},{"description":"Gain
+    or nothing.","id":"5db77442-ebec-4958-a4ae-3a7531a506a7","is_nullable":true,"is_unique":false,"name":"acct_is0016","sample_values":[0],"type":"BIGINT"},{"description":"CECL
+    loss expense, year to date: IS0011 + IS0012 + IS0013 + IS0016. Filers not on CECL
+    use fs220.acct_300; loss expense is acct_300 + acct_is0017. (CECL) Total Credit
+    Loss Expense ? (NCUA account IS0017) Non-zero values filed from 2019-03-31 to
+    2026-06-30 only; other loaded cycles hold zero or nothing.","id":"78e21d5e-e6db-4b5f-8913-8ae684e82de3","is_nullable":true,"is_unique":false,"name":"acct_is0017","sample_values":[0,36003],"type":"BIGINT"},{"description":"Gain
     (Loss) on Equity Securities (DO NOT include Gain (Loss) on Debt Securities) (NCUA
     account IS0021) Non-zero values filed from 2019-03-31 to 2020-12-31 only; other
     loaded cycles hold zero or nothing.","id":"ef526d3f-c6aa-413d-b6cb-04000bd41a8d","is_nullable":true,"is_unique":false,"name":"acct_is0021","sample_values":[0,1738780,2309509,-80946,1256973],"type":"BIGINT"},{"description":"Gain
@@ -32627,10 +32683,12 @@ custom_extensions:
     Effective date of adoption of ASC Topic 326 - Financial Instruments - Credit Losses
     (NCUA account NW0001) Non-zero values filed from 2019-03-31 to 2026-06-30 only;
     other loaded cycles hold zero or nothing.","id":"0585003d-407d-4122-a723-873bffaf5c99","is_nullable":true,"is_unique":true,"name":"acct_nw0001","sample_values":["Fiscal
-    Year 2019"],"type":"VARCHAR"},{"description":"(CECL) One-time Adjustment to Undivided
-    Earnings for those credit unions that have adopted ASC topic 326 - Financial Instruments
-    - Credit Losses (NCUA account NW0002) Non-zero values filed from 2019-03-31 to
-    2026-06-30 only; other loaded cycles hold zero or nothing.","id":"38fcd737-5f8b-4fe9-a52a-8f380906fa1f","is_nullable":true,"is_unique":false,"name":"acct_nw0002","sample_values":[0],"type":"BIGINT"},{"description":"Contractual
+    Year 2019"],"type":"VARCHAR"},{"description":"A one-time amount filed again every
+    quarter after adoption: read one cycle_date, never a sum across quarters. (CECL)
+    One-time Adjustment to Undivided Earnings for those credit unions that have adopted
+    ASC topic 326 - Financial Instruments - Credit Losses (NCUA account NW0002) Non-zero
+    values filed from 2019-03-31 to 2026-06-30 only; other loaded cycles hold zero
+    or nothing.","id":"38fcd737-5f8b-4fe9-a52a-8f380906fa1f","is_nullable":true,"is_unique":false,"name":"acct_nw0002","sample_values":[0],"type":"BIGINT"},{"description":"Contractual
     Balance Outstanding of Purchased Credit Impaired Loans (PCIL) (NCUA account PC0001)
     Non-zero values filed from 2019-03-31 to 2023-09-30 only; other loaded cycles
     hold zero or nothing.","id":"29e643b4-3f6f-4fbe-9a25-29acbe6ce72a","is_nullable":true,"is_unique":false,"name":"acct_pc0001","sample_values":[0,32333,164704,4972353,406],"type":"BIGINT"},{"description":"Recorded
@@ -34640,14 +34698,36 @@ custom_extensions:
     from 2013-09-30 on. One row per quarter: no date asked means the table''s MAX(cycle_date),
     not each cu_number''s own last one; never a sum. Names other than its charter
     name that a credit union does business under, as reported to NCUA for the quarter.","id":"5ed5581d-42c5-43eb-a518-95fef90cb0f1","name":"trade_names","pk":["trade_names_id","cycle_date"],"type":"base
-    table"}]}]}],"foreign_keys":[{"source_column_id":"015704a4-93cf-4ab6-a01b-fec7c3dbe568","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"042bbf9c-ed68-4386-9455-5fd6c143841d","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"13931f4d-435a-443b-9a93-d2fc217ef34f","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"29887dfc-d526-4288-a7d2-6186270797aa","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"2bf04937-8be4-4480-89aa-1a3d37175a76","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"2c9c3fc4-b16a-4990-8607-69874e39e065","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"2f516ca1-8b3f-4b27-be9b-3f8287b3c396","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"2fe9b5e2-28c1-4517-8e39-5918c3be50e5","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"335a5140-c814-41ea-97f2-e8778817b11e","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"34c762ae-b14e-4495-9197-b83d97ce7306","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"44fd036d-4bdc-49c4-8115-e8e3f2d3e9dc","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"46ff4126-bb2d-4b52-97b9-c32981b8519c","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"4ddcc0b8-e651-4533-9bf2-8d9e7b9bc169","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"50256101-bd81-4826-a6aa-5da42ba6420d","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"58835a4d-5b86-4308-98cd-72150bf3f383","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"6cd4710e-0e1d-449e-93fa-877fe4ebc407","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"6fd1c3be-8126-4656-a3e2-a7b7d74e634e","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"710a93e3-8b30-4241-9eb0-add48937024d","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"72eba21c-ac0e-4e67-95f3-cf5e5b0b10fe","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"7591ce73-e7bd-4b23-a10e-2a2d5c655bc1","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"75d7befb-f68c-4318-9a2d-902ee6e2952e","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"783a2b93-6f69-4bdf-9397-6293868e5bc7","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"7aa18a42-9f36-4f54-a43e-35c558ab2895","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"7d34d591-a1a2-402f-a51f-37f713a6ad40","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"7fb5ebd9-bd28-45bf-9037-921ad8f106b1","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"921fb42e-1f40-4f4e-a1d5-6ab36b9a985b","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"9c3d869e-cb10-4eca-8d56-3ead96b68bf8","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"a0a00d53-8d3b-442c-8c5a-10f4bbc43786","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"a171d503-fbff-44bc-8e64-c68edf454b13","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"a1e73478-4b04-4231-b195-15d30229cdb1","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"a35aff17-f5c4-4d25-a6b2-c53a2988ac1f","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"aad9884a-32d0-4325-bc32-1d38032d7b77","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"ac08eff0-c238-4b05-8f23-a115fd54cd88","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"bcecf9fe-4b84-4be2-957e-b9cc12f821dd","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"beb5ee2e-4fd3-4d7e-b5d3-fdf0114a234e","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"c9f9cbc7-7633-430b-a09c-d5dc821ad29d","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"cc7a8a54-3826-4ae8-8184-965aba7e4070","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"f1b5b79d-fe2e-4a13-81f5-3b881266deb8","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"fa247649-db05-4855-8a13-a1c2c49e54ec","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"}],"joins":[]},"semantic_layer":{"custom_analyses":[],"semantic_fks":[{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"015704a4-93cf-4ab6-a01b-fec7c3dbe568","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"042bbf9c-ed68-4386-9455-5fd6c143841d","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"13931f4d-435a-443b-9a93-d2fc217ef34f","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"233abc6f-2973-4d21-b12b-94c1821011af","use_in_join_paths":true},{"column_attribute_id":"07446776-2ffb-4818-a5e5-e73a502a0737","column_id":"25e6386f-44e7-4bbb-8c0b-419a92c5121a","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"29887dfc-d526-4288-a7d2-6186270797aa","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"2bf04937-8be4-4480-89aa-1a3d37175a76","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"2c9c3fc4-b16a-4990-8607-69874e39e065","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"2f516ca1-8b3f-4b27-be9b-3f8287b3c396","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"2fe9b5e2-28c1-4517-8e39-5918c3be50e5","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"335a5140-c814-41ea-97f2-e8778817b11e","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"34c762ae-b14e-4495-9197-b83d97ce7306","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"44fd036d-4bdc-49c4-8115-e8e3f2d3e9dc","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"46ff4126-bb2d-4b52-97b9-c32981b8519c","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"4ddcc0b8-e651-4533-9bf2-8d9e7b9bc169","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"50256101-bd81-4826-a6aa-5da42ba6420d","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"58835a4d-5b86-4308-98cd-72150bf3f383","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"6cd4710e-0e1d-449e-93fa-877fe4ebc407","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"6fd1c3be-8126-4656-a3e2-a7b7d74e634e","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"710a93e3-8b30-4241-9eb0-add48937024d","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"72eba21c-ac0e-4e67-95f3-cf5e5b0b10fe","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"7591ce73-e7bd-4b23-a10e-2a2d5c655bc1","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"75d7befb-f68c-4318-9a2d-902ee6e2952e","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"783a2b93-6f69-4bdf-9397-6293868e5bc7","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"7aa18a42-9f36-4f54-a43e-35c558ab2895","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"7d34d591-a1a2-402f-a51f-37f713a6ad40","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"7fb5ebd9-bd28-45bf-9037-921ad8f106b1","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"921fb42e-1f40-4f4e-a1d5-6ab36b9a985b","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"9c3d869e-cb10-4eca-8d56-3ead96b68bf8","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"a0a00d53-8d3b-442c-8c5a-10f4bbc43786","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"a171d503-fbff-44bc-8e64-c68edf454b13","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"a1e73478-4b04-4231-b195-15d30229cdb1","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"a35aff17-f5c4-4d25-a6b2-c53a2988ac1f","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"aad9884a-32d0-4325-bc32-1d38032d7b77","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"ac08eff0-c238-4b05-8f23-a115fd54cd88","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"bcecf9fe-4b84-4be2-957e-b9cc12f821dd","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"beb5ee2e-4fd3-4d7e-b5d3-fdf0114a234e","use_in_join_paths":true},{"column_attribute_id":"07446776-2ffb-4818-a5e5-e73a502a0737","column_id":"c04177e9-a9eb-4b0e-b196-bb61a70f234e","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"c9f9cbc7-7633-430b-a09c-d5dc821ad29d","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"cc7a8a54-3826-4ae8-8184-965aba7e4070","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"f1b5b79d-fe2e-4a13-81f5-3b881266deb8","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"fa247649-db05-4855-8a13-a1c2c49e54ec","use_in_join_paths":true}],"sql_attributes":{"bridge_table":[],"manual":[{"description":"Number
+    table"}]}]}],"foreign_keys":[{"source_column_id":"015704a4-93cf-4ab6-a01b-fec7c3dbe568","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"042bbf9c-ed68-4386-9455-5fd6c143841d","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"13931f4d-435a-443b-9a93-d2fc217ef34f","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"29887dfc-d526-4288-a7d2-6186270797aa","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"2bf04937-8be4-4480-89aa-1a3d37175a76","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"2c9c3fc4-b16a-4990-8607-69874e39e065","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"2f516ca1-8b3f-4b27-be9b-3f8287b3c396","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"2fe9b5e2-28c1-4517-8e39-5918c3be50e5","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"335a5140-c814-41ea-97f2-e8778817b11e","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"34c762ae-b14e-4495-9197-b83d97ce7306","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"44fd036d-4bdc-49c4-8115-e8e3f2d3e9dc","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"46ff4126-bb2d-4b52-97b9-c32981b8519c","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"4ddcc0b8-e651-4533-9bf2-8d9e7b9bc169","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"50256101-bd81-4826-a6aa-5da42ba6420d","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"58835a4d-5b86-4308-98cd-72150bf3f383","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"6cd4710e-0e1d-449e-93fa-877fe4ebc407","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"6fd1c3be-8126-4656-a3e2-a7b7d74e634e","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"710a93e3-8b30-4241-9eb0-add48937024d","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"72eba21c-ac0e-4e67-95f3-cf5e5b0b10fe","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"7591ce73-e7bd-4b23-a10e-2a2d5c655bc1","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"75d7befb-f68c-4318-9a2d-902ee6e2952e","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"783a2b93-6f69-4bdf-9397-6293868e5bc7","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"7aa18a42-9f36-4f54-a43e-35c558ab2895","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"7d34d591-a1a2-402f-a51f-37f713a6ad40","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"7fb5ebd9-bd28-45bf-9037-921ad8f106b1","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"921fb42e-1f40-4f4e-a1d5-6ab36b9a985b","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"9c3d869e-cb10-4eca-8d56-3ead96b68bf8","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"a0a00d53-8d3b-442c-8c5a-10f4bbc43786","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"a171d503-fbff-44bc-8e64-c68edf454b13","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"a1e73478-4b04-4231-b195-15d30229cdb1","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"a35aff17-f5c4-4d25-a6b2-c53a2988ac1f","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"aad9884a-32d0-4325-bc32-1d38032d7b77","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"ac08eff0-c238-4b05-8f23-a115fd54cd88","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"bcecf9fe-4b84-4be2-957e-b9cc12f821dd","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"beb5ee2e-4fd3-4d7e-b5d3-fdf0114a234e","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"c9f9cbc7-7633-430b-a09c-d5dc821ad29d","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"cc7a8a54-3826-4ae8-8184-965aba7e4070","target_column_id":"00eda994-03e1-4405-99bc-9c58519fe6e2"},{"source_column_id":"f1b5b79d-fe2e-4a13-81f5-3b881266deb8","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"},{"source_column_id":"fa247649-db05-4855-8a13-a1c2c49e54ec","target_column_id":"7ab489c5-76f0-42c2-bff5-1a99f64e5e7e"}],"joins":[]},"semantic_layer":{"custom_analyses":[],"semantic_fks":[{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"015704a4-93cf-4ab6-a01b-fec7c3dbe568","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"042bbf9c-ed68-4386-9455-5fd6c143841d","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"13931f4d-435a-443b-9a93-d2fc217ef34f","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"233abc6f-2973-4d21-b12b-94c1821011af","use_in_join_paths":true},{"column_attribute_id":"07446776-2ffb-4818-a5e5-e73a502a0737","column_id":"25e6386f-44e7-4bbb-8c0b-419a92c5121a","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"29887dfc-d526-4288-a7d2-6186270797aa","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"2bf04937-8be4-4480-89aa-1a3d37175a76","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"2c9c3fc4-b16a-4990-8607-69874e39e065","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"2f516ca1-8b3f-4b27-be9b-3f8287b3c396","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"2fe9b5e2-28c1-4517-8e39-5918c3be50e5","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"335a5140-c814-41ea-97f2-e8778817b11e","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"34c762ae-b14e-4495-9197-b83d97ce7306","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"44fd036d-4bdc-49c4-8115-e8e3f2d3e9dc","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"46ff4126-bb2d-4b52-97b9-c32981b8519c","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"4ddcc0b8-e651-4533-9bf2-8d9e7b9bc169","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"50256101-bd81-4826-a6aa-5da42ba6420d","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"58835a4d-5b86-4308-98cd-72150bf3f383","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"6cd4710e-0e1d-449e-93fa-877fe4ebc407","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"6fd1c3be-8126-4656-a3e2-a7b7d74e634e","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"710a93e3-8b30-4241-9eb0-add48937024d","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"72eba21c-ac0e-4e67-95f3-cf5e5b0b10fe","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"7591ce73-e7bd-4b23-a10e-2a2d5c655bc1","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"75d7befb-f68c-4318-9a2d-902ee6e2952e","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"783a2b93-6f69-4bdf-9397-6293868e5bc7","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"7aa18a42-9f36-4f54-a43e-35c558ab2895","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"7d34d591-a1a2-402f-a51f-37f713a6ad40","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"7fb5ebd9-bd28-45bf-9037-921ad8f106b1","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"921fb42e-1f40-4f4e-a1d5-6ab36b9a985b","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"9c3d869e-cb10-4eca-8d56-3ead96b68bf8","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"a0a00d53-8d3b-442c-8c5a-10f4bbc43786","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"a171d503-fbff-44bc-8e64-c68edf454b13","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"a1e73478-4b04-4231-b195-15d30229cdb1","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"a35aff17-f5c4-4d25-a6b2-c53a2988ac1f","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"aad9884a-32d0-4325-bc32-1d38032d7b77","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"ac08eff0-c238-4b05-8f23-a115fd54cd88","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"bcecf9fe-4b84-4be2-957e-b9cc12f821dd","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"beb5ee2e-4fd3-4d7e-b5d3-fdf0114a234e","use_in_join_paths":true},{"column_attribute_id":"07446776-2ffb-4818-a5e5-e73a502a0737","column_id":"c04177e9-a9eb-4b0e-b196-bb61a70f234e","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"c9f9cbc7-7633-430b-a09c-d5dc821ad29d","use_in_join_paths":true},{"column_attribute_id":"d31c95a1-d5d6-453e-80db-57743e6d7cad","column_id":"cc7a8a54-3826-4ae8-8184-965aba7e4070","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"f1b5b79d-fe2e-4a13-81f5-3b881266deb8","use_in_join_paths":true},{"column_attribute_id":"b89eb952-b348-459d-96a6-c37a0757da52","column_id":"fa247649-db05-4855-8a13-a1c2c49e54ec","use_in_join_paths":true}],"sql_attributes":{"bridge_table":[],"manual":[{"description":"Whether
+    a credit union has adopted CECL (ASC 326, current expected credit losses): NCUA
+    account AS0010 equals 1. NCUA names the line an early-adoption indicator, yet
+    from 2023 every adopter files 1 and every other credit union 0. Credit unions
+    under $10 million in assets need not adopt. Schedule FS220N starts in 2019-03.","id":"96efaea2-ede2-459e-b9d2-96cc51f057c4","name":"Adopted
+    CECL","sql":"SELECT n.cu_number, n.cycle_date, n.acct_as0010 = 1 AS \"Adopted
+    CECL\" FROM ncua.fs220n n","sql_column_is":["08978e91-908a-436a-a68d-5a8de9945412","58835a4d-5b86-4308-98cd-72150bf3f383","ac08eff0-c238-4b05-8f23-a115fd54cd88"],"term_id":"fdb42a59-e4a2-4ac4-9306-e43b9b18a480"},{"description":"Reserve
+    a credit union holds against loan losses, in dollars: the pre-CECL allowance (NCUA
+    account 719) plus the CECL allowance on loans and leases (AS0048). Since 2023
+    most credit unions file AS0048; those not on CECL, mostly under $10 million in
+    assets, still file 719. No filing holds both, so always add the two, for one credit
+    union or the industry.","id":"e2856b59-b7f6-49ad-b7d1-a7e46f81a3a0","name":"Allowance
+    for Credit Losses on Loans","sql":"SELECT COALESCE(s.acct_719, 0) + COALESCE(n.acct_as0048,
+    0) AS \"Allowance for Credit Losses on Loans\" FROM ncua.fs220 s LEFT JOIN ncua.fs220n
+    n ON n.cu_number = s.cu_number AND n.cycle_date = s.cycle_date","sql_column_is":["b1f843f6-38ef-4394-babe-f09d9e50346f","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","aad9884a-32d0-4325-bc32-1d38032d7b77","ac08eff0-c238-4b05-8f23-a115fd54cd88","38cc87e6-0027-451e-96c5-0840ba1996e9","58835a4d-5b86-4308-98cd-72150bf3f383"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Number
     of offices of a credit union for a cycle date, as NCUA counts them: every Branch
     Office plus the main office (main_office = ''Yes''). A Corporate Office that is
     not the main office is an operations site and is not counted. ATM sites (ncua.atm_locations)
     are not offices and never count.","id":"22f107ca-5f72-4c6e-8d72-8959a0dd82ab","name":"Branch
     Count","sql":"SELECT b.cu_number, b.cycle_date, COUNT(*) AS \"Branch Count\" FROM
     ncua.branches b WHERE b.site_type_name = ''Branch Office'' OR b.main_office =
-    ''Yes'' GROUP BY b.cu_number, b.cycle_date","sql_column_is":["d5ecf7e1-3b88-4db5-9b4e-f58871bea1ab","fa247649-db05-4855-8a13-a1c2c49e54ec","df2d086c-3355-4048-b2e2-4c1f0d957dc4","6cd4710e-0e1d-449e-93fa-877fe4ebc407"],"term_id":"86321192-faaf-4300-a4af-ecbdcdf5b1db"},{"description":"NCUA
+    ''Yes'' GROUP BY b.cu_number, b.cycle_date","sql_column_is":["d5ecf7e1-3b88-4db5-9b4e-f58871bea1ab","df2d086c-3355-4048-b2e2-4c1f0d957dc4","6cd4710e-0e1d-449e-93fa-877fe4ebc407","fa247649-db05-4855-8a13-a1c2c49e54ec"],"term_id":"86321192-faaf-4300-a4af-ecbdcdf5b1db"},{"description":"Year-to-date
+    expense for expected or incurred credit losses, in dollars, also called the provision
+    for loan losses: the pre-CECL provision (NCUA account 300) plus the CECL total
+    credit loss expense (IS0017). Most credit unions moved to IS0017 in 2023, some
+    file both in their adoption year, and the unused line is zero, so always add the
+    two. Annualize by 12 over the month of the cycle date for a yearly rate.","id":"eb906880-6b10-4195-8fd3-7f49f251cd25","name":"Credit
+    Loss Expense","sql":"SELECT COALESCE(s.acct_300, 0) + COALESCE(n.acct_is0017,
+    0) AS \"Credit Loss Expense\" FROM ncua.fs220 s LEFT JOIN ncua.fs220n n ON n.cu_number
+    = s.cu_number AND n.cycle_date = s.cycle_date","sql_column_is":["3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","aad9884a-32d0-4325-bc32-1d38032d7b77","ac08eff0-c238-4b05-8f23-a115fd54cd88","7ed30baf-afee-4f37-b536-8648a9b227c5","58835a4d-5b86-4308-98cd-72150bf3f383","78e21d5e-e6db-4b5f-8913-8ae684e82de3"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"NCUA
     gives a credit union a new charter number (cu_number) after some mergers and conversions,
     and the old number stops filing, so one name can hold several cu_number values
     over the years. For a question about a credit union now, use the cu_number listed
@@ -34668,18 +34748,18 @@ custom_extensions:
     the age bands 021B to 023B do not add up to it. For an industry rate, sum 041B
     and 025B over all credit unions first, then divide.","id":"296afae4-f48a-4b42-a3b5-f3701d90c49e","name":"Delinquency
     Rate","sql":"SELECT 100.0 * s.acct_041b / NULLIF(s.acct_025b, 0) AS \"Delinquency
-    Rate\" FROM ncua.fs220 s","sql_column_is":["a878387b-d66a-4d4a-99f3-afc81c1c5603","50279b6d-5644-4afe-96b1-fcb64eb4798a"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Non-interest
+    Rate\" FROM ncua.fs220 s","sql_column_is":["50279b6d-5644-4afe-96b1-fcb64eb4798a","a878387b-d66a-4d4a-99f3-afc81c1c5603"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Non-interest
     expense as a percent of net interest income plus non-interest income: total non-interest
     expense (NCUA account 671) divided by total interest income (115) minus total
     interest expense (350) plus total non-interest income (117), times 100. Lower
     is more efficient. Both parts are year-to-date, so no annualizing.","id":"11b90e4c-a5ab-4e2a-8d6b-d21d58697537","name":"Efficiency
     Ratio","sql":"SELECT 100.0 * s.acct_671 / NULLIF(a.acct_115 - a.acct_350 + a.acct_117,
     0) AS \"Efficiency Ratio\" FROM ncua.fs220 s JOIN ncua.fs220a a ON a.cu_number
-    = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["aad9884a-32d0-4325-bc32-1d38032d7b77","b11cf6ea-0344-48e8-8b3c-02ca24707f11","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","b848ae02-ad1e-4d91-b7af-187e55577c2f","9913e4c4-75ef-487a-9454-e428eed75e0e","f99eac2c-a0cb-4ddc-8a52-defb4635cd54"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Total
+    = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","b11cf6ea-0344-48e8-8b3c-02ca24707f11","aad9884a-32d0-4325-bc32-1d38032d7b77","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","9913e4c4-75ef-487a-9454-e428eed75e0e","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","f99eac2c-a0cb-4ddc-8a52-defb4635cd54","b848ae02-ad1e-4d91-b7af-187e55577c2f"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Total
     loans and leases (NCUA account 025B) as a percent of total shares and deposits
     (018), times 100. Also called the loan-to-deposit ratio.","id":"2850b209-fa74-4ad8-9de2-a3463887738f","name":"Loan-to-Share
     Ratio","sql":"SELECT 100.0 * s.acct_025b / NULLIF(s.acct_018, 0) AS \"Loan-to-Share
-    Ratio\" FROM ncua.fs220 s","sql_column_is":["42cda8f8-1c12-4578-9bf3-622ca758ce1e","50279b6d-5644-4afe-96b1-fcb64eb4798a"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Net
+    Ratio\" FROM ncua.fs220 s","sql_column_is":["50279b6d-5644-4afe-96b1-fcb64eb4798a","42cda8f8-1c12-4578-9bf3-622ca758ce1e"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Net
     worth as a percent of total assets, the capital ratio NCUA uses for prompt corrective
     action. NCUA account 998 reports it in basis points, so divide by 100 for a percent
     (998 = 1050 means 10.50%).","id":"d937a3e0-e443-48c0-82aa-5d35d79d6e07","name":"Net
@@ -34690,13 +34770,13 @@ custom_extensions:
     total assets (010), times 100.","id":"a809db6c-fa41-4aad-86cd-9b8f02fb645c","name":"Return
     on Assets","sql":"SELECT 100.0 * a.acct_661a * (12.0 / EXTRACT(MONTH FROM a.cycle_date))
     / NULLIF(s.acct_010, 0) AS \"Return on Assets\" FROM ncua.fs220 s JOIN ncua.fs220a
-    a ON a.cu_number = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["51d1c216-00e1-4640-a03e-74a1af7feea8","aad9884a-32d0-4325-bc32-1d38032d7b77","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","138268fa-afeb-41f6-beca-0f7cd1b41804"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Total
+    a ON a.cu_number = s.cu_number AND a.cycle_date = s.cycle_date","sql_column_is":["138268fa-afeb-41f6-beca-0f7cd1b41804","3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0","4a52193f-b17f-4bc0-93e8-47bc01f3f0f4","aad9884a-32d0-4325-bc32-1d38032d7b77","a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552","51d1c216-00e1-4640-a03e-74a1af7feea8"],"term_id":"32ffa76a-26b2-4026-b039-5b4018a18a5c"},{"description":"Total
     cash of a credit union, in dollars: cash on hand (NCUA account 730A) plus total
     cash on deposit (730B). 730B already holds the deposits at corporate credit unions
     (730B1), at other financial institutions (730B2) and at the Federal Reserve Bank
     (AS0003), so never add those to it or use one in its place. Excludes cash equivalents.","id":"91be43f5-5343-4062-8342-7ea82f66e1c5","name":"Total
     Cash","sql":"SELECT a.acct_730a + a.acct_730b AS \"Total Cash\" FROM ncua.fs220a
-    a","sql_column_is":["1f8e8dee-9191-4d3f-a69e-537a6a4adbd8","bdc5a6db-8c51-457d-bc60-8798df38c825"],"term_id":"2311e59c-f0f3-4c8b-9d7d-c40860664558"}],"sql":[],"table":[]},"terms":[{"columns_attributes":[{"column_id":"7bb66be7-9d8e-46a5-84fc-40761b6e08e1","description":"The
+    a","sql_column_is":["bdc5a6db-8c51-457d-bc60-8798df38c825","1f8e8dee-9191-4d3f-a69e-537a6a4adbd8"],"term_id":"2311e59c-f0f3-4c8b-9d7d-c40860664558"}],"sql":[],"table":[]},"terms":[{"columns_attributes":[{"column_id":"7bb66be7-9d8e-46a5-84fc-40761b6e08e1","description":"The
     second line of the ATM site''s physical address, giving suite numbers, campus
     or building names, or other location detail.","id":"13606158-a18c-4f9a-b266-c0f033650af2","name":"physicalAddressLine2"},{"column_id":"aeb04be9-aac7-4869-963f-629018311f29","description":"The
     primary function or service provided at the site, which for these records is ATM.","id":"30e0b835-a020-4b01-b386-bfec54ede176","name":"Site

@@ -1750,8 +1750,10 @@ data_layer:
           is_unique: false
         - id: 7ed30baf-afee-4f37-b536-8648a9b227c5
           name: acct_300
-          description: Provision for Loan & Lease Losses. Expense recorded in order
-            to maintain the allowance for loan losses account. (NCUA account 300)
+          description: Pre-CECL provision, year to date. CECL filers use fs220n.acct_is0017;
+            some file both in the adoption year. Loss expense is acct_300 + acct_is0017.
+            Provision for Loan & Lease Losses. Expense recorded in order to maintain
+            the allowance for loan losses account. (NCUA account 300)
           type: BIGINT
           sample_values:
           - 0
@@ -2171,8 +2173,10 @@ data_layer:
           is_unique: false
         - id: 38cc87e6-0027-451e-96c5-0840ba1996e9
           name: acct_719
-          description: 'Less: Allowance for Loan & Lease Losses. Allowance for Loan
-            Losses. Amount set aside to absorb possible losses on loans (excludes
+          description: 'Pre-CECL loan reserve, kept by credit unions not on CECL.
+            CECL filers use fs220n.acct_as0048 instead; the loan reserve is acct_719
+            + acct_as0048. Less: Allowance for Loan & Lease Losses. Allowance for
+            Loan Losses. Amount set aside to absorb possible losses on loans (excludes
             the regular reserve). (NCUA account 719)'
           type: BIGINT
           sample_values:
@@ -28541,9 +28545,10 @@ data_layer:
           is_unique: false
         - id: 08978e91-908a-436a-a68d-5a8de9945412
           name: acct_as0010
-          description: (CECL) indicator for early adoption of CECL (NCUA account AS0010)
-            Non-zero values filed from 2019-03-31 to 2026-06-30 only; other loaded
-            cycles hold zero or nothing.
+          description: 'Adoption flag despite its name: from 2023, 1 for every credit
+            union that has adopted CECL and 0 for every other. (CECL) indicator for
+            early adoption of CECL (NCUA account AS0010) Non-zero values filed from
+            2019-03-31 to 2026-06-30 only; other loaded cycles hold zero or nothing.'
           type: BIGINT
           sample_values:
           - 0
@@ -28562,9 +28567,11 @@ data_layer:
           is_unique: false
         - id: b1f843f6-38ef-4394-babe-f09d9e50346f
           name: acct_as0048
-          description: (CECL) Allowance for Credit Losses on Loans and Leases (NCUA
-            account AS0048) Non-zero values filed from 2019-03-31 to 2026-06-30 only;
-            other loaded cycles hold zero or nothing.
+          description: CECL loan reserve. Credit unions not on CECL file fs220.acct_719
+            instead, never both; the loan reserve is acct_719 + acct_as0048. (CECL)
+            Allowance for Credit Losses on Loans and Leases (NCUA account AS0048)
+            Non-zero values filed from 2019-03-31 to 2026-06-30 only; other loaded
+            cycles hold zero or nothing.
           type: BIGINT
           sample_values:
           - 0
@@ -28967,9 +28974,11 @@ data_layer:
           is_unique: false
         - id: 78e21d5e-e6db-4b5f-8913-8ae684e82de3
           name: acct_is0017
-          description: (CECL) Total Credit Loss Expense ? (NCUA account IS0017) Non-zero
-            values filed from 2019-03-31 to 2026-06-30 only; other loaded cycles hold
-            zero or nothing.
+          description: 'CECL loss expense, year to date: IS0011 + IS0012 + IS0013
+            + IS0016. Filers not on CECL use fs220.acct_300; loss expense is acct_300
+            + acct_is0017. (CECL) Total Credit Loss Expense ? (NCUA account IS0017)
+            Non-zero values filed from 2019-03-31 to 2026-06-30 only; other loaded
+            cycles hold zero or nothing.'
           type: BIGINT
           sample_values:
           - 0
@@ -29123,10 +29132,12 @@ data_layer:
           is_unique: true
         - id: 38fcd737-5f8b-4fe9-a52a-8f380906fa1f
           name: acct_nw0002
-          description: (CECL) One-time Adjustment to Undivided Earnings for those
-            credit unions that have adopted ASC topic 326 - Financial Instruments
-            - Credit Losses (NCUA account NW0002) Non-zero values filed from 2019-03-31
-            to 2026-06-30 only; other loaded cycles hold zero or nothing.
+          description: 'A one-time amount filed again every quarter after adoption:
+            read one cycle_date, never a sum across quarters. (CECL) One-time Adjustment
+            to Undivided Earnings for those credit unions that have adopted ASC topic
+            326 - Financial Instruments - Credit Losses (NCUA account NW0002) Non-zero
+            values filed from 2019-03-31 to 2026-06-30 only; other loaded cycles hold
+            zero or nothing.'
           type: BIGINT
           sample_values:
           - 0
@@ -54808,6 +54819,38 @@ semantic_layer:
     use_in_join_paths: true
   sql_attributes:
     manual:
+    - id: 96efaea2-ede2-459e-b9d2-96cc51f057c4
+      name: Adopted CECL
+      description: 'Whether a credit union has adopted CECL (ASC 326, current expected
+        credit losses): NCUA account AS0010 equals 1. NCUA names the line an early-adoption
+        indicator, yet from 2023 every adopter files 1 and every other credit union
+        0. Credit unions under $10 million in assets need not adopt. Schedule FS220N
+        starts in 2019-03.'
+      sql: SELECT n.cu_number, n.cycle_date, n.acct_as0010 = 1 AS "Adopted CECL" FROM
+        ncua.fs220n n
+      sql_column_is:
+      - 08978e91-908a-436a-a68d-5a8de9945412
+      - 58835a4d-5b86-4308-98cd-72150bf3f383
+      - ac08eff0-c238-4b05-8f23-a115fd54cd88
+      term_id: fdb42a59-e4a2-4ac4-9306-e43b9b18a480
+    - id: e2856b59-b7f6-49ad-b7d1-a7e46f81a3a0
+      name: Allowance for Credit Losses on Loans
+      description: 'Reserve a credit union holds against loan losses, in dollars:
+        the pre-CECL allowance (NCUA account 719) plus the CECL allowance on loans
+        and leases (AS0048). Since 2023 most credit unions file AS0048; those not
+        on CECL, mostly under $10 million in assets, still file 719. No filing holds
+        both, so always add the two, for one credit union or the industry.'
+      sql: SELECT COALESCE(s.acct_719, 0) + COALESCE(n.acct_as0048, 0) AS "Allowance
+        for Credit Losses on Loans" FROM ncua.fs220 s LEFT JOIN ncua.fs220n n ON n.cu_number
+        = s.cu_number AND n.cycle_date = s.cycle_date
+      sql_column_is:
+      - b1f843f6-38ef-4394-babe-f09d9e50346f
+      - 3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0
+      - aad9884a-32d0-4325-bc32-1d38032d7b77
+      - ac08eff0-c238-4b05-8f23-a115fd54cd88
+      - 38cc87e6-0027-451e-96c5-0840ba1996e9
+      - 58835a4d-5b86-4308-98cd-72150bf3f383
+      term_id: 32ffa76a-26b2-4026-b039-5b4018a18a5c
     - id: 22f107ca-5f72-4c6e-8d72-8959a0dd82ab
       name: Branch Count
       description: 'Number of offices of a credit union for a cycle date, as NCUA
@@ -54819,10 +54862,29 @@ semantic_layer:
         BY b.cu_number, b.cycle_date
       sql_column_is:
       - d5ecf7e1-3b88-4db5-9b4e-f58871bea1ab
-      - fa247649-db05-4855-8a13-a1c2c49e54ec
       - df2d086c-3355-4048-b2e2-4c1f0d957dc4
       - 6cd4710e-0e1d-449e-93fa-877fe4ebc407
+      - fa247649-db05-4855-8a13-a1c2c49e54ec
       term_id: 86321192-faaf-4300-a4af-ecbdcdf5b1db
+    - id: eb906880-6b10-4195-8fd3-7f49f251cd25
+      name: Credit Loss Expense
+      description: 'Year-to-date expense for expected or incurred credit losses, in
+        dollars, also called the provision for loan losses: the pre-CECL provision
+        (NCUA account 300) plus the CECL total credit loss expense (IS0017). Most
+        credit unions moved to IS0017 in 2023, some file both in their adoption year,
+        and the unused line is zero, so always add the two. Annualize by 12 over the
+        month of the cycle date for a yearly rate.'
+      sql: SELECT COALESCE(s.acct_300, 0) + COALESCE(n.acct_is0017, 0) AS "Credit
+        Loss Expense" FROM ncua.fs220 s LEFT JOIN ncua.fs220n n ON n.cu_number = s.cu_number
+        AND n.cycle_date = s.cycle_date
+      sql_column_is:
+      - 3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0
+      - aad9884a-32d0-4325-bc32-1d38032d7b77
+      - ac08eff0-c238-4b05-8f23-a115fd54cd88
+      - 7ed30baf-afee-4f37-b536-8648a9b227c5
+      - 58835a4d-5b86-4308-98cd-72150bf3f383
+      - 78e21d5e-e6db-4b5f-8913-8ae684e82de3
+      term_id: 32ffa76a-26b2-4026-b039-5b4018a18a5c
     - id: 7d6e92ea-51a5-4cc4-9a78-8aa7adfd17ac
       name: Current Charter Number
       description: 'NCUA gives a credit union a new charter number (cu_number) after
@@ -54860,8 +54922,8 @@ semantic_layer:
       sql: SELECT 100.0 * s.acct_041b / NULLIF(s.acct_025b, 0) AS "Delinquency Rate"
         FROM ncua.fs220 s
       sql_column_is:
-      - a878387b-d66a-4d4a-99f3-afc81c1c5603
       - 50279b6d-5644-4afe-96b1-fcb64eb4798a
+      - a878387b-d66a-4d4a-99f3-afc81c1c5603
       term_id: 32ffa76a-26b2-4026-b039-5b4018a18a5c
     - id: 11b90e4c-a5ab-4e2a-8d6b-d21d58697537
       name: Efficiency Ratio
@@ -54874,14 +54936,14 @@ semantic_layer:
         0) AS "Efficiency Ratio" FROM ncua.fs220 s JOIN ncua.fs220a a ON a.cu_number
         = s.cu_number AND a.cycle_date = s.cycle_date
       sql_column_is:
-      - aad9884a-32d0-4325-bc32-1d38032d7b77
-      - b11cf6ea-0344-48e8-8b3c-02ca24707f11
-      - a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552
       - 4a52193f-b17f-4bc0-93e8-47bc01f3f0f4
+      - b11cf6ea-0344-48e8-8b3c-02ca24707f11
+      - aad9884a-32d0-4325-bc32-1d38032d7b77
       - 3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0
-      - b848ae02-ad1e-4d91-b7af-187e55577c2f
       - 9913e4c4-75ef-487a-9454-e428eed75e0e
+      - a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552
       - f99eac2c-a0cb-4ddc-8a52-defb4635cd54
+      - b848ae02-ad1e-4d91-b7af-187e55577c2f
       term_id: 32ffa76a-26b2-4026-b039-5b4018a18a5c
     - id: 2850b209-fa74-4ad8-9de2-a3463887738f
       name: Loan-to-Share Ratio
@@ -54890,8 +54952,8 @@ semantic_layer:
       sql: SELECT 100.0 * s.acct_025b / NULLIF(s.acct_018, 0) AS "Loan-to-Share Ratio"
         FROM ncua.fs220 s
       sql_column_is:
-      - 42cda8f8-1c12-4578-9bf3-622ca758ce1e
       - 50279b6d-5644-4afe-96b1-fcb64eb4798a
+      - 42cda8f8-1c12-4578-9bf3-622ca758ce1e
       term_id: 32ffa76a-26b2-4026-b039-5b4018a18a5c
     - id: d937a3e0-e443-48c0-82aa-5d35d79d6e07
       name: Net Worth Ratio
@@ -54911,12 +54973,12 @@ semantic_layer:
         / NULLIF(s.acct_010, 0) AS "Return on Assets" FROM ncua.fs220 s JOIN ncua.fs220a
         a ON a.cu_number = s.cu_number AND a.cycle_date = s.cycle_date
       sql_column_is:
-      - 51d1c216-00e1-4640-a03e-74a1af7feea8
+      - 138268fa-afeb-41f6-beca-0f7cd1b41804
+      - 3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0
+      - 4a52193f-b17f-4bc0-93e8-47bc01f3f0f4
       - aad9884a-32d0-4325-bc32-1d38032d7b77
       - a7a7d6c5-1cdc-4a03-95d3-e9e8d987a552
-      - 4a52193f-b17f-4bc0-93e8-47bc01f3f0f4
-      - 3b6bb04f-be44-4d1f-b1c5-68e82bbdd2f0
-      - 138268fa-afeb-41f6-beca-0f7cd1b41804
+      - 51d1c216-00e1-4640-a03e-74a1af7feea8
       term_id: 32ffa76a-26b2-4026-b039-5b4018a18a5c
     - id: 91be43f5-5343-4062-8342-7ea82f66e1c5
       name: Total Cash
@@ -54927,8 +54989,8 @@ semantic_layer:
         in its place. Excludes cash equivalents.'
       sql: SELECT a.acct_730a + a.acct_730b AS "Total Cash" FROM ncua.fs220a a
       sql_column_is:
-      - 1f8e8dee-9191-4d3f-a69e-537a6a4adbd8
       - bdc5a6db-8c51-457d-bc60-8798df38c825
+      - 1f8e8dee-9191-4d3f-a69e-537a6a4adbd8
       term_id: 2311e59c-f0f3-4c8b-9d7d-c40860664558
     table: []
     sql: []
